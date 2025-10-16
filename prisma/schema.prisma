@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      Role
+  name      String?
+  createdAt DateTime @default(now())
+  farmer    Farmer?
+  orders    Order[]  @relation("user_orders")
+}
+
+model Farmer {
+  id                   String    @id @default(cuid())
+  user                 User      @relation(fields: [userId], references: [id])
+  userId               String
+  bio                  String?
+  address              String?
+  latitude             Float?
+  longitude            Float?
+  contact_phone        String
+  contact_email        String
+  verified             Boolean   @default(false)
+  delivery_radius_m    Int?      // in meters
+  images               String[]  @default([])
+  videos               String[]  @default([])
+  availability         Json?
+  products             Product[]
+  reviews              Review[]
+  adoptions            Adoption[]
+  createdAt            DateTime  @default(now())
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  farmer      Farmer   @relation(fields: [farmerId], references: [id])
+  farmerId    String
+  name        String
+  description String?
+  unit        String
+  priceCents  Int
+  stock       Int
+  harvestDate DateTime?
+  organic     Boolean  @default(false)
+  images      String[] @default([])
+  createdAt   DateTime @default(now())
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id         String     @id @default(cuid())
+  buyer      User       @relation(fields: [buyerId], references: [id])
+  buyerId    String
+  farmer     Farmer     @relation(fields: [farmerId], references: [id])
+  farmerId   String
+  status     OrderStatus @default(pending)
+  totalCents Int
+  items      OrderItem[]
+  address    String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  order     Order   @relation(fields: [orderId], references: [id])
+  orderId   String
+  product   Product @relation(fields: [productId], references: [id])
+  productId String
+  quantity  Int
+  unitPrice Int
+}
+
+model Review {
+  id        String  @id @default(cuid())
+  farmer    Farmer  @relation(fields: [farmerId], references: [id])
+  farmerId  String
+  buyer     User    @relation(fields: [buyerId], references: [id])
+  buyerId   String
+  rating    Int
+  text      String?
+  createdAt DateTime @default(now())
+}
+
+model Adoption {
+  id             String   @id @default(cuid())
+  farmer         Farmer   @relation(fields: [farmerId], references: [id])
+  farmerId       String
+  organizationId String
+  startDate      DateTime
+  endDate        DateTime
+  quotaDesc      String?
+  status         AdoptionStatus @default(pending)
+  createdAt      DateTime @default(now())
+}
+
+model Message {
+  id            String   @id @default(cuid())
+  conversation  String
+  senderId      String
+  receiverId    String
+  text          String?
+  audioUrl       String?
+  transcript    String?
+  createdAt     DateTime @default(now())
+}
+
+enum Role {
+  farmer
+  buyer
+  admin
+  organization
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  in_preparation
+  ready
+  out_for_delivery
+  delivered
+  cancelled
+}
+
+enum AdoptionStatus {
+  pending
+  accepted
+  rejected
+  active
+  completed
+}
